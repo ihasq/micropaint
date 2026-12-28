@@ -1,43 +1,43 @@
 # MicroPaint
 
-Vite、React、TypeScript、shadcn/ui、Fluent UI System Icons、Canvas 2D を使用した画像エディター。アプリの UI は英語。
+An image editor built with Vite, React, TypeScript, shadcn/ui, Fluent UI System Icons, and Canvas 2D. The application has an English user interface.
 
-## 起動と確認
+## Development
 
-Node.js 24 で開発。依存パッケージの取得後、開発サーバーを起動する。
+Use Node.js 24. Install dependencies and start the development server.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-- `npm test` で Node.js と `@napi-rs/canvas` による描画・保存・印刷画像のテストを実行する。
-- `npm run build` で型チェックと本番ビルドを実行する。出力先は `dist/`。
-- `npm run preview` でビルド結果を配信する。
+- `npm test` runs the Node.js tests for drawing, clipboard handling, file access, image encoding, and print output using `@napi-rs/canvas` and API mocks.
+- `npm run build` checks types and creates a production build in `dist/`.
+- `npm run preview` serves the production build locally.
 
-## 操作
+## Editing
 
-- パレットの左クリックで選択中の色を変更する。右クリックは色 2 に設定する。描画時は左ボタンで色 1、右ボタンで色 2 を使う。左の縦スライダーで太さ、上のアイコンで不透明度を変更できる。
-- 図形はドラッグして描く。Shift で直線の角度や図形の縦横比を固定する。曲線は直線を引いた後に最大 2 回ドラッグして曲げる。多角形は頂点をクリックして追加し、ダブルクリックまたは Enter で確定する。
-- 文字は入力欄の外をクリックして確定する。入力中は Ctrl+Enter でも確定できる。図形や選択範囲は矢印キーで移動できる。
-- キャンバス周囲のハンドルは用紙のサイズを変更する。画像を拡大縮小するには「イメージ」の「サイズ変更と傾斜」を使う。
-- File → Open から画像を開くか、画像をドロップする。編集途中の画像に重ねるには Import to canvas を使う。Recent files はファイルハンドルを保持し、開くたびにディスク上の最新の内容を読み込む。履歴はページを閉じるまで保持される。
-- 選択範囲を Edit → Copy・Cut、または Ctrl+C・Ctrl+X でシステムのクリップボードに透過 PNG としてコピーする。Edit → Paste では Clipboard API から画像を読み込み、Ctrl+V では貼り付けイベントから読み込む。テキストを貼り付けると編集可能な文字入力欄になる。文字入力中やダイアログの入力欄では通常の文字のコピー・切り取り・貼り付けが使える。
-- Ctrl+Z で元に戻し、Ctrl+Y でやり直す。Ctrl+ホイールで表示倍率を変更する。ブラウザ予約済みのキー操作はメニューからも実行できる。
-- File → Print または Ctrl+P で表示中のレイヤーを原寸の画素数で合成し、縦横比を維持して用紙に収める。編集 UI、選択枠、グリッド、ズーム倍率は印刷に含めない。
+- Click a palette swatch to change the selected color. Right-click a swatch to set Color 2. Draw with the left mouse button for Color 1 and the right button for Color 2. Adjust brush size with the vertical slider and open its top button to adjust opacity.
+- Drag to draw a shape. Hold Shift to constrain line angles or shape proportions. Draw a curve as a line, then drag up to twice to bend it. Click to add polygon vertices and double-click or press Enter to finish.
+- Click outside a text box or press Ctrl+Enter to commit text. Use the arrow keys to move a shape or selection.
+- Drag the canvas handles to change the canvas dimensions. Use Image → Resize and skew to resize the image content.
+- Use File → Open or drop an image onto the app. Use Import to canvas to add an image to the current document. Recent files retains file handles until the page is closed or reloaded and reads the latest contents from disk when a file is opened again.
+- Use Edit → Copy or Cut, or Ctrl+C or Ctrl+X, to copy the selection to the system clipboard as a transparent PNG. Edit → Paste uses the Clipboard API, and Ctrl+V reads the native paste event. Pasted text opens in an editable text box. Text fields retain their standard text clipboard behavior.
+- Press Ctrl+Z to undo and Ctrl+Y to redo. Use Ctrl+mouse wheel to zoom. Menu commands are also available for shortcuts reserved by the browser.
+- Use File → Print or Ctrl+P to print the visible layers as a single image, fitted to the page with its aspect ratio preserved. The print output includes only the image, with editing controls, selection borders, gridlines, and display zoom excluded.
 
-## ファイルと制限
+## Files and browser support
 
-ファイルの読み書きは File System Access API を使用する。Open・Import to canvas には `showOpenFilePicker`、Save as には `showSaveFilePicker` を使い、読み込みは `getFile`、保存は `createWritable` から書き込んでストリームを閉じる。Save・Ctrl+S は開いたファイルまたは直前の保存先に上書きする。新規画像と未対応の読み込み形式には保存先を選ぶダイアログを表示する。ドロップも `getAsFileSystemHandle` でファイルハンドルを取得する。
+File operations use the File System Access API. Open and Import to canvas use `showOpenFilePicker`, and Save as uses `showSaveFilePicker`. Files are read through `getFile` and saved through `createWritable`, with the stream closed to commit the write. Save and Ctrl+S overwrite the opened file or the last save destination. New documents and images opened in formats without an encoder prompt for a save destination. Dropped files are accessed through `getAsFileSystemHandle`.
 
-File System Access API に対応するブラウザの HTTPS または localhost で利用する。API が利用できない場合は通知を表示する。ファイル入力やダウンロードへの代替処理は行わない。選択のキャンセルや書き込み失敗で保存済み状態と保存先を変更しない。
+File access requires a supporting browser in a secure context such as HTTPS or localhost. The app reports unavailable APIs instead of falling back to file inputs or downloads. Cancelling a picker or failing a write preserves the previous save destination and saved state.
 
-PNG・WebP は透過に対応し、JPEG・BMP・GIF は透明部分を白に合成する。保存ダイアログで選んだファイルの拡張子に対応する形式で書き込む。画像形式で保存すると表示中のレイヤーが統合される。レイヤー構成、表示状態、不透明度、背景を保持するには独自形式の `.mpaint` を選ぶ。複数のレイヤーを持つ画像の通常の Save では、この形式での保存を優先する。Microsoft の `.paint` とは互換性がない。履歴はファイルに含まれない。
+PNG and WebP preserve transparency. JPEG, BMP, and GIF composite transparent pixels onto white. The selected file extension determines the encoded format. Image files combine the visible layers. Choose the custom `.mpaint` format to preserve layers, visibility, opacity, and background settings. Regular Save prefers this format for documents with multiple layers. The `.mpaint` format is separate from Microsoft's `.paint` format and does not store undo history.
 
-Copilot や Windows 固有のシステム連携は含まない。背景削除は四隅から近い色の連続する領域を透過するため、単色背景に適している。ブラシの質感、フォント、画像の再サンプリングは Windows 版と異なる場合がある。クリップボードと共有は利用環境の API と権限に依存する。
+Background removal makes areas connected to the image corners transparent when their colors are similar, making it suitable for solid backgrounds. Brush textures, fonts, and resampling can differ from Windows Paint. Copilot and Windows-specific system integrations are outside the current feature set. Clipboard and sharing features depend on browser APIs and permissions.
 
-Clipboard API は HTTPS または localhost などのセキュアコンテキストで利用する。システムへの書き込みに失敗したときも選択画像はアプリ内に保持される。メニューからの読み取りが拒否された場合は保持した画像を貼り付け、その旨を表示する。システムから空の内容を正常に読み取った場合、以前の画像は代わりに貼り付けない。
+The Clipboard API also requires a secure context. If writing to the system clipboard fails, the selected image remains available within the app. If a menu paste cannot read the system clipboard, the app pastes its internal copy and displays a notification. Successfully reading an empty clipboard leaves the image unchanged.
 
-## デプロイ
+## Deployment
 
-Cloudflare Pages の `micropaint` プロジェクトで `main` を本番ブランチとして使用する。Cloudflare にログインした環境で `npm run deploy` を実行すると、ビルドした `dist/` を本番環境へ公開する。公開先は https://micropaint.pages.dev 。認証情報はリポジトリに保存しない。
+The Cloudflare Pages project is `micropaint`, with `main` as the production branch. After authenticating with Cloudflare, run `npm run deploy` to build and publish `dist/` to [micropaint.pages.dev](https://micropaint.pages.dev). Keep authentication credentials outside the repository.
